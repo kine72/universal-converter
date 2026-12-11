@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Universal Converter by VB : convertisseur multimédia local pour PC et Android.">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Universal Converter by VB</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">UC</span><span><strong>UNIVERSAL CONVERTER</strong><small>by VB</small></span></a>
+    <div class="top-actions"><span class="privacy"><i></i> Traitement local</span><button id="installBtn" class="button button-quiet" hidden>Installer</button></div>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <p class="eyebrow">LE CONVERTISSEUR MULTIMÉDIA</p>
+      <h1>Vos fichiers.<br><span>Vos formats.</span></h1>
+      <p class="lead">Convertissez vos vidéos, musiques et images directement sur votre appareil. Aucun fichier envoyé sur un serveur.</p>
+    </section>
+    <nav class="tabs" aria-label="Type de conversion">
+      <button class="tab active" data-kind="all"><span>✦</span> Tout</button>
+      <button class="tab" data-kind="video">▻ Vidéo</button>
+      <button class="tab" data-kind="audio">♫ Audio</button>
+      <button class="tab" data-kind="image">▧ Image</button>
+      <button class="tab" data-kind="document">▤ Documents</button>
+    </nav>
+    <section class="workspace">
+      <div id="dropzone" class="dropzone">
+        <input id="fileInput" type="file" multiple hidden>
+        <div class="upload-icon">↑</div>
+        <h2>Déposez vos fichiers ici</h2>
+        <p>ou sélectionnez-les depuis votre appareil</p>
+        <button id="browseBtn" class="button button-primary">Choisir des fichiers</button>
+        <small>Vidéo · Audio · Image · Documents courants</small>
+      </div>
+      <div id="queueSection" class="queue-section" hidden>
+        <div class="queue-heading"><div><p class="eyebrow">VOTRE SÉLECTION</p><h2>Fichiers à convertir <span id="fileCount">0</span></h2></div><button id="clearBtn" class="text-button">Tout effacer</button></div>
+        <div id="fileList" class="file-list"></div>
+        <div class="batch-bar">
+          <label for="batchFormat">Format de sortie commun</label>
+          <select id="batchFormat"><option value="">Choisir selon chaque fichier</option></select>
+          <button id="convertAllBtn" class="button button-primary">Convertir la sélection</button>
+        </div>
+      </div>
+    </section>
+    <section class="capabilities">
+      <div><span class="cap-icon">▻</span><strong>Vidéo & audio</strong><p>Conversion, extraction audio et changement de format avec FFmpeg.</p></div>
+      <div><span class="cap-icon">▧</span><strong>Images</strong><p>JPG, PNG, WebP et autres formats courants, avec réglage de qualité.</p></div>
+      <div><span class="cap-icon">⌁</span><strong>Confidentialité</strong><p>Les fichiers sont traités dans votre navigateur, sans transfert.</p></div>
+    </section>
+    <section class="notice" id="engineNotice"><span class="notice-dot"></span><p><strong>Moteur multimédia à la demande.</strong> Le moteur vidéo/audio est téléchargé lors de sa première utilisation. Les conversions s'effectuent ensuite localement. Une connexion est nécessaire pour ce premier chargement.</p></section>
+    <footer><span>UNIVERSAL CONVERTER <b>by VB</b></span><span>Version 0.1.0 · 11/12/2026</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
