@@ -1,27 +1,13 @@
 # Universal Converter by VB
 
-Convertisseur multimédia local, installable sur PC et Android.
+Convertisseur multimédia local pour PC et Android.
 
-## Objectif
-- Vidéo et audio : conversions via FFmpeg WebAssembly.
-- Images : conversion via les API Canvas du navigateur.
-- Documents : extension progressive, hors PDF (PDF24 est utilisé pour cette fonction).
-- Traitement local : les fichiers utilisateur ne sont pas envoyés à un serveur.
-- PWA : installation et cache de l'interface.
-
-## Démarrage
-Publier le contenu du dépôt avec GitHub Pages (branche `main`, dossier `/ (root)`), puis ouvrir l'URL HTTPS.
-
-## État de la version 0.1.0
-- Interface responsive et import multiple.
-- Conversion d'images vers JPG, PNG, WebP et AVIF selon le navigateur.
-- Conversion vidéo/audio via FFmpeg.wasm, chargé à la première utilisation.
-- File d'attente et téléchargement des résultats.
-- PDF volontairement exclu.
-- Les documents bureautiques ne sont pas encore convertibles dans cette première version.
+## Fonctionnalités
+- Audio/vidéo via FFmpeg WebAssembly, dont MKV vers MP3 et MP4.
+- Images vers PDF.
+- PDF vers Markdown/TXT et images PNG.
+- Fusion de PDF, extraction de pages en fichiers séparés dans un ZIP et optimisation par réenregistrement.
+- Import multiple et traitement local dans le navigateur.
 
 ## Confidentialité et limites
-Les fichiers sont lus et traités dans le navigateur. FFmpeg WebAssembly et ses fichiers moteur sont téléchargés depuis jsDelivr lors de la première conversion audio/vidéo. Les fichiers ne sont pas téléversés. Pour les gros fichiers, les performances dépendent de la mémoire et de la puissance de l'appareil. La conversion nécessite que le navigateur prenne en charge les codecs de sortie demandés.
-
-## Développement
-Aucune étape de compilation n'est nécessaire pour l'interface. Les dépendances FFmpeg sont importées à la demande depuis un CDN.
+Les fichiers sont traités dans le navigateur et ne sont pas téléversés. Les moteurs sont téléchargés à la demande depuis des CDN. PDF vers Markdown extrait le texte natif, sans OCR pour les scans et sans reconstruction fidèle des tableaux. L'optimisation PDF ne garantit pas une réduction de taille. Les gros fichiers dépendent de la mémoire de l'appareil.
