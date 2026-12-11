@@ -19,14 +19,14 @@
     <section class="intro">
       <p class="eyebrow">LE CONVERTISSEUR MULTIMÉDIA</p>
       <h1>Vos fichiers.<br><span>Vos formats.</span></h1>
-      <p class="lead">Convertissez vos vidéos, musiques et images directement sur votre appareil. Aucun fichier envoyé sur un serveur.</p>
+      <p class="lead">Convertissez vos vidéos, musiques, images et documents directement sur votre appareil. Aucun fichier envoyé sur un serveur.</p>
     </section>
     <nav class="tabs" aria-label="Type de conversion">
       <button class="tab active" data-kind="all"><span>✦</span> Tout</button>
       <button class="tab" data-kind="video">▻ Vidéo</button>
       <button class="tab" data-kind="audio">♫ Audio</button>
       <button class="tab" data-kind="image">▧ Image</button>
-      <button class="tab" data-kind="document">▤ Documents</button>
+      <button class="tab" data-kind="document">▤ Documents & PDF</button>
     </nav>
     <section class="workspace">
       <div id="dropzone" class="dropzone">
@@ -35,9 +35,9 @@
         <h2>Déposez vos fichiers ici</h2>
         <p>ou sélectionnez-les depuis votre appareil</p>
         <button id="browseBtn" class="button button-primary">Choisir des fichiers</button>
-        <small>Vidéo · Audio · Image · Documents courants</small>
+        <small>Vidéo · Audio · Image · Documents · PDF</small>
       </div>
-      <div id="queueSection" class="queue-section" hidden>
+      <section class="pdf-tools"><p class="eyebrow">OUTILS PDF</p><h2>Organiser et convertir vos PDF</h2><p>Ajoutez vos PDF dans la sélection, puis lancez une opération.</p><div class="pdf-actions"><button id="mergePdfBtn" class="button button-quiet">Fusionner</button><button id="splitPdfBtn" class="button button-quiet">Extraire les pages</button><button id="compressPdfBtn" class="button button-quiet">Optimiser</button><button id="pdfImagesBtn" class="button button-quiet">PDF vers images PNG</button></div><label class="page-range-label" for="pageRange">Pages à extraire (ex. 1-3, 5). Vide = toutes</label><input id="pageRange" class="page-range" placeholder="1-3, 5"></section><div id="queueSection" class="queue-section" hidden>
         <div class="queue-heading"><div><p class="eyebrow">VOTRE SÉLECTION</p><h2>Fichiers à convertir <span id="fileCount">0</span></h2></div><button id="clearBtn" class="text-button">Tout effacer</button></div>
         <div id="fileList" class="file-list"></div>
         <div class="batch-bar">
@@ -52,8 +52,8 @@
       <div><span class="cap-icon">▧</span><strong>Images</strong><p>JPG, PNG, WebP et autres formats courants, avec réglage de qualité.</p></div>
       <div><span class="cap-icon">⌁</span><strong>Confidentialité</strong><p>Les fichiers sont traités dans votre navigateur, sans transfert.</p></div>
     </section>
-    <section class="notice" id="engineNotice"><span class="notice-dot"></span><p><strong>Moteur multimédia à la demande.</strong> Le moteur vidéo/audio est téléchargé lors de sa première utilisation. Les conversions s'effectuent ensuite localement. Une connexion est nécessaire pour ce premier chargement.</p></section>
-    <footer><span>UNIVERSAL CONVERTER <b>by VB</b></span><span>Version 0.1.0 · 11/12/2026</span></footer>
+    <section class="notice" id="engineNotice"><span class="notice-dot"></span><p><strong>Moteurs multimédia et PDF à la demande.</strong> Les bibliothèques audio/vidéo et PDF sont téléchargées lors de leur première utilisation. Les fichiers restent traités localement. Une connexion est nécessaire au premier chargement.</p></section>
+    <footer><span>UNIVERSAL CONVERTER <b>by VB</b></span><span>Version 0.3.0 · 11/12/2026</span></footer>
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./app.js"></script>
