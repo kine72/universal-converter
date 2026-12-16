@@ -4,6 +4,8 @@ Convertisseur multimédia local pour PC et Android.
 
 ## Fonctionnalités
 - Audio/vidéo via FFmpeg WebAssembly, dont MKV vers MP3 et MP4.
+- Découpage audio (bouton ✂) : forme d'onde, coupures déplaçables à la souris, écoute de chaque partie, export MP3/WAV/format d'origine (ZIP si plusieurs parties).
+- Conversions texte : TXT, Markdown et HTML entre eux, et vers PDF.
 - Images vers PDF.
 - PDF vers Markdown/TXT et images PNG.
 - Fusion de PDF, extraction de pages en fichiers séparés dans un ZIP et optimisation par réenregistrement.
