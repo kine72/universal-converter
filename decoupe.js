@@ -35,11 +35,13 @@ function buildDialog() {
       <button id="spPlay" class="button button-primary" aria-label="Lecture">▶</button>
       <span id="spTime" class="split-time">00:00.0 / 00:00.0</span>
       <button id="spCut" class="button button-quiet">✂ Couper ici</button>
+      <button id="spDel" class="button button-quiet split-del" disabled title="Supprimer la coupure sélectionnée (touche Suppr)">🗑 Supprimer la coupure</button>
+      <button id="spUndo" class="button button-quiet" disabled title="Annuler la dernière action (Ctrl+Z)">↶ Annuler</button>
       <label class="split-zoom">Zoom
         <select id="spZoom"><option value="0">Tout</option><option value="600">10 min</option><option value="120">2 min</option><option value="30">30 s</option><option value="8">8 s</option></select>
       </label>
     </div>
-    <p class="split-help">Clic : déplacer la lecture · Double-clic ou touche C : ajouter une coupure · Glisser une coupure pour l'ajuster · Clic droit sur une coupure : la supprimer · Espace : lecture/pause</p>
+    <p class="split-help">Double-clic ou touche C : ajouter une coupure · Clic sur une coupure : la sélectionner (orange vif), puis Suppr ou 🗑 pour l'effacer · Glisser une coupure : l'ajuster · Ctrl+Z : annuler · Clic ailleurs : déplacer la lecture · Espace : lecture/pause</p>
     <div id="spSegments" class="split-segments"></div>
     <div class="split-foot">
       <label>Format des parties
@@ -54,6 +56,8 @@ function buildDialog() {
   dlg.addEventListener("close", teardown);
   $("#spPlay").addEventListener("click", () => togglePlay());
   $("#spCut").addEventListener("click", () => addCut(state.player.time()));
+  $("#spDel").addEventListener("click", () => deleteCut(state?.sel ?? -1));
+  $("#spUndo").addEventListener("click", undo);
   $("#spZoom").addEventListener("change", e => setZoom(Number(e.target.value)));
   $("#spScroll").addEventListener("input", e => {
     const s = state; if (!s) return;
@@ -74,7 +78,7 @@ function buildDialog() {
   cv.addEventListener("contextmenu", e => {
     e.preventDefault();
     const i = cutAt(localX(e));
-    if (i >= 0) { state.cuts.splice(i, 1); syncSegments(); draw(); }
+    if (i >= 0) deleteCut(i);
   });
   cv.addEventListener("wheel", e => {
     const s = state; if (!s?.ready || s.viewDur >= s.duration) return;
@@ -82,10 +86,12 @@ function buildDialog() {
     s.viewStart = Math.min(Math.max(0, s.viewStart + (e.deltaY + e.deltaX) / 600 * s.viewDur), s.duration - s.viewDur);
     syncScroll(); draw();
   }, { passive: false });
-  dlg.addEventListener("keydown", e => {
-    if (!state?.ready || e.target.closest("input,select")) return;
+  document.addEventListener("keydown", e => {
+    if (!dlg.open || !state?.ready || e.target.closest?.("input,select,textarea")) return;
     if (e.code === "Space") { e.preventDefault(); togglePlay(); }
     if (e.key === "c" || e.key === "C") { e.preventDefault(); addCut(state.player.time()); }
+    if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteCut(state.sel); }
+    if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) { e.preventDefault(); undo(); }
   });
   window.addEventListener("resize", () => { if (dlg.open) draw(); });
 }
@@ -101,7 +107,7 @@ export async function openSplitter(file, tools) {
   $("#spZoom").value = "0";
   $("#spScroll").hidden = true;
   const base = file.name.replace(/\.[^.]+$/, "");
-  state = { file, tools, base, ready: false, duration: 0, preview: null, cuts: [], segMeta: [], viewStart: 0, viewDur: 1, drag: -1, raf: 0, stopAt: null, player: null };
+  state = { file, tools, base, ready: false, duration: 0, preview: null, cuts: [], segMeta: [], sel: -1, history: [], viewStart: 0, viewDur: 1, drag: -1, raf: 0, stopAt: null, player: null };
   dlg.showModal();
   try {
     const preview = await loadPreview(file, tools);
@@ -293,8 +299,9 @@ function draw() {
   // coupures
   s.cuts.forEach((c, i) => {
     const x = timeToX(c); if (x < -10 || x > w + 10) return;
-    g.fillStyle = i === s.drag ? "#ffd166" : "#ffb347";
-    g.fillRect(x - 1, 0, 2, h);
+    const selected = i === s.sel;
+    g.fillStyle = selected ? "#ff7a1a" : "#ffb347";
+    g.fillRect(x - (selected ? 2 : 1), 0, selected ? 4 : 2, h);
     g.beginPath(); g.moveTo(x - 6, 0); g.lineTo(x + 6, 0); g.lineTo(x, 9); g.closePath(); g.fill();
     g.font = "bold 10px system-ui, sans-serif"; g.fillText(String(i + 1), x + 4, 20);
   });
@@ -309,8 +316,8 @@ function draw() {
 function onPointerDown(e) {
   const s = state; if (!s?.ready || e.button !== 0) return;
   const x = localX(e), i = cutAt(x);
-  if (i >= 0) { s.drag = i; e.currentTarget.setPointerCapture(e.pointerId); }
-  else { s.player.seek(xToTime(x)); s.stopAt = null; }
+  if (i >= 0) { remember(); s.dragMoved = false; s.drag = i; s.sel = i; e.currentTarget.setPointerCapture(e.pointerId); syncButtons(); }
+  else { s.player.seek(xToTime(x)); s.stopAt = null; if (s.sel >= 0) { s.sel = -1; syncButtons(); } }
 }
 function onPointerMove(e) {
   const s = state; if (!s?.ready) return;
@@ -320,17 +327,47 @@ function onPointerMove(e) {
   const lo = s.drag > 0 ? s.cuts[s.drag - 1] + 0.05 : 0.05;
   const hi = s.drag < s.cuts.length - 1 ? s.cuts[s.drag + 1] - 0.05 : s.duration - 0.05;
   s.cuts[s.drag] = Math.min(hi, Math.max(lo, xToTime(x)));
+  s.dragMoved = true;
   updateSegmentTimes();
 }
-function onPointerUp() { const s = state; if (s && s.drag >= 0) { s.drag = -1; syncSegments(); } }
+function onPointerUp() {
+  const s = state; if (!s || s.drag < 0) return;
+  if (!s.dragMoved) s.history.pop(); // simple sélection : rien à annuler
+  s.drag = -1; syncSegments();
+}
+
+function remember() {
+  const s = state;
+  s.history.push({ cuts: s.cuts.slice(), segMeta: s.segMeta.map(m => ({ ...m })) });
+  if (s.history.length > 100) s.history.shift();
+}
+function undo() {
+  const s = state; if (!s?.ready || !s.history.length) return;
+  const h = s.history.pop();
+  s.cuts = h.cuts; s.segMeta = h.segMeta; s.sel = -1;
+  syncSegments(); draw();
+}
+function deleteCut(i) {
+  const s = state; if (!s?.ready || i < 0 || i >= s.cuts.length) return;
+  remember();
+  s.cuts.splice(i, 1); s.segMeta.splice(i + 1, 1); s.sel = -1;
+  syncSegments(); draw();
+}
+function syncButtons() {
+  const s = state; if (!s) return;
+  dlg.querySelector("#spDel").disabled = s.sel < 0;
+  dlg.querySelector("#spUndo").disabled = !s.history.length;
+}
 
 function addCut(t) {
   const s = state; if (!s?.ready) return;
   if (t <= 0.05 || t >= s.duration - 0.05) return s.tools.notify("Placez la coupure à l'intérieur de l'audio.");
   if (s.cuts.some(c => Math.abs(c - t) < 0.1)) return;
   // la partie coupée en deux garde son nom pour la 1re moitié, la 2e reçoit un nom par défaut
+  remember();
   const idx = s.cuts.filter(c => c < t).length;
   s.cuts.splice(idx, 0, t);
+  s.sel = idx; // une coupure posée par erreur s'efface aussitôt avec Suppr
   s.segMeta.splice(idx + 1, 0, { name: null, keep: s.segMeta[idx]?.keep ?? true });
   syncSegments(); draw();
 }
@@ -346,7 +383,7 @@ function syncSegments() {
   while (s.segMeta.length < segs.length) s.segMeta.push({ name: null, keep: true });
   s.segMeta.length = segs.length;
   dlg.querySelector("#spSegments").innerHTML =
-    `<div class="split-row split-row-head"><span></span><span>Partie</span><span>Début → fin</span><span>Durée</span><span></span><span></span></div>` +
+    `<div class="split-row split-row-head"><span></span><span>Partie</span><span>Début → fin</span><span>Durée</span><span></span><span>Coupure</span></div>` +
     segs.map((g, i) => {
       const m = s.segMeta[i], name = m.name ?? `${s.base} - ${String(i + 1).padStart(2, "0")}`;
       return `<div class="split-row" data-i="${i}">
@@ -355,10 +392,12 @@ function syncSegments() {
         <span class="split-range" data-range="${i}">${fmt(g.start)} → ${fmt(g.end)}</span>
         <span class="split-dur" data-dur="${i}">${fmt(g.end - g.start)}</span>
         <button class="button button-quiet split-mini" data-playseg="${i}" title="Écouter cette partie">▶</button>
-        ${i < s.cuts.length ? `<button class="remove split-mini" data-delcut="${i}" title="Supprimer la coupure n°${i + 1} (fusionne avec la partie suivante)">✂×</button>` : "<span></span>"}
+        ${i < s.cuts.length ? `<button class="remove split-mini" data-delcut="${i}" title="Supprimer la coupure n°${i + 1} : cette partie fusionne avec la suivante">✕ coupure</button>` : "<span></span>"}
       </div>`;
     }).join("");
   updateExportLabel();
+  if (s.sel >= s.cuts.length) s.sel = -1;
+  syncButtons();
 }
 function updateSegmentTimes() {
   segments().forEach((g, i) => {
@@ -384,11 +423,7 @@ function onSegmentClick(e) {
     const g = segments()[Number(b.dataset.playseg)];
     s.stopAt = g.end; togglePlay(g.start);
   }
-  if (b.dataset.delcut !== undefined) {
-    const i = Number(b.dataset.delcut);
-    s.cuts.splice(i, 1); s.segMeta.splice(i + 1, 1);
-    syncSegments(); draw();
-  }
+  if (b.dataset.delcut !== undefined) deleteCut(Number(b.dataset.delcut));
 }
 
 // --- Export -------------------------------------------------------------------------------------
